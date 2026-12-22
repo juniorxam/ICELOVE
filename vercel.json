@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/gestao",
-      "destination": "/index.html"
+      "destination": "/gestao.html"
     },
     {
       "source": "/minha-conta",
@@ -114,6 +114,19 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/gestao.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
         }
       ]
     }
