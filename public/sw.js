@@ -1,4 +1,4 @@
-const CACHE='ice-love-v4';
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(['/','/manifest.webmanifest','/ice-love-produtos.jpg']))));
-self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(name=>name.startsWith('ice-love-')&&name!==CACHE).map(name=>caches.delete(name))))));
-self.addEventListener('fetch',event=>{if(event.request.method==='GET')event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request)))});
+const CACHE='ice-love-v5';
+self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',e=>e.waitUntil(Promise.all([self.clients.claim(),caches.keys().then(keys=>Promise.all(keys.filter(n=>n.startsWith('ice-love-')&&n!==CACHE).map(n=>caches.delete(n))))])));
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>new Response('Sem conexão. Reconecte para consultar o cardápio e enviar pedidos.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}})));});
