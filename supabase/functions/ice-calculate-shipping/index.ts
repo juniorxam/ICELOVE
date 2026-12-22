@@ -47,7 +47,7 @@ Deno.serve(async req=>{
  const normalize=(x:unknown)=>norm(x).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
  const expected=normalize(postal.logradouro),entered=normalize(String(body.quadra)+" "+String(body.street));
  if(expected&&!entered.includes(expected)&&!expected.includes(normalize(body.street)))throw Error("O endereço não corresponde ao CEP consultado.");
- const index=await loadLots(),origin=locate(index,"77024528","10",false),dest=locate(index,cep,lot,true);
+ const index=await loadLots(),origin=locate(index,"77024528","10",true),dest=locate(index,cep,lot,true);
  const straight=directKm(origin,dest);let km:number;
  if(straight<0.01)km=0.01;else{
  const data=await get("https://router.project-osrm.org/route/v1/driving/"+origin.lon+","+origin.lat+";"+dest.lon+","+dest.lat+"?overview=false&steps=false");
@@ -59,6 +59,6 @@ Deno.serve(async req=>{
  const id=crypto.randomUUID();
  const {error}=await db.from("ice_shipping_quotes").insert({id,address_key:key,fee,distance_km:km});
  if(error)throw Error("Não foi possível registrar o frete. Tente novamente.");
- return json({quote_id:id,distance_km:km,fee,free_above:99,precision:index[cep]?.[lot]?"lot":"cep"});
+ return json({quote_id:id,distance_km:km,fee,free_above:99,precision:index[cep]?.[lot]?"lot":"cep",origin_precision:index["77024528"]?.["10"]?"lot":"cep"});
  }catch(e){return json({error:e instanceof Error?e.message:"Não foi possível calcular o frete"},400)}
 });
