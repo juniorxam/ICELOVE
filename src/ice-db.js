@@ -30,3 +30,5 @@ export async function status(id,old,next,token){
  const rows=await request(rest+'ice_orders?id=eq.'+encodeURIComponent(id)+'&status=eq.'+encodeURIComponent(old),{token,method:'PATCH',body:{status:next},prefer:'return=representation'});
  if(!rows?.[0])throw new Error('Pedido já alterado. Atualize a lista.');
 }
+
+export async function shippingQuote(address){const res=await fetch(BASE+'/functions/v1/ice-calculate-shipping',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN0cWRxeXZtb2x6Y3ByY216ZWZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDg3NDMsImV4cCI6MjExMzQyNDc0M30.CiEi7bDG091kroPYv5wva7bBwYiv-n8nz9Y9TYSlUUg",'Content-Type':'application/json'},body:JSON.stringify({cep:address.cep,quadra:address.quadra,street:address.street,house:address.house}),cache:'no-store'});const data=await res.json();if(!res.ok||!data?.quote_id||!Number.isFinite(data.fee))throw Error(data?.error||'Não foi possível calcular o frete');return data;}
