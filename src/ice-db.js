@@ -20,7 +20,7 @@ export const login=async(email,password)=>{
 export const logout=token=>request('/auth/v1/logout',{token,method:'POST'});
 export const privateState=async(token)=>{const r=await request(rest+'ice_management?id=eq.1&select=id,costs,fiados,version',{token});if(!r?.[0])throw new Error('Acesso à gestão não autorizado');return r[0]};
 export const orders=async(token)=>{const list=await request(rest+'ice_orders?select=id,created_at,items,lines,customer,note,fulfillment,payment,subtotal,total,discount,coupon_code,coupon_gift,status,ice_payments(state,capture_method,paid_at)&order=created_at.desc&limit=1000',{token});return list.map(o=>({...o,payment_state:(Array.isArray(o.ice_payments)?o.ice_payments[0]:o.ice_payments)?.state||'pending',capture_method:(Array.isArray(o.ice_payments)?o.ice_payments[0]:o.ice_payments)?.capture_method,subtotal:Number(o.subtotal),total:Number(o.total),createdAt:o.created_at,time:new Date(o.created_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}))};
-export const place=(body,token)=>request(rest+'rpc/ice_place_order',{method:'POST',body,token});
+export const place=(body,token)=>request(rest+'rpc/ice_place_order_secure',{method:'POST',body,token});
 export async function updateState(table,version,patch,token){
  const rows=await request(rest+table+'?id=eq.1&version=eq.'+version,{token,method:'PATCH',body:{...patch,version:version+1},prefer:'return=representation'});
  if(!rows?.[0])throw new Error('Os dados mudaram em outro aparelho. Atualize a página e tente novamente.');
@@ -33,7 +33,14 @@ export async function status(id,old,next,token){
 
 export async function shippingQuote(address){const res=await fetch(BASE+'/functions/v1/ice-calculate-shipping',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN0cWRxeXZtb2x6Y3ByY216ZWZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDg3NDMsImV4cCI6MjExMzQyNDc0M30.CiEi7bDG091kroPYv5wva7bBwYiv-n8nz9Y9TYSlUUg",'Content-Type':'application/json'},body:JSON.stringify({cep:address.cep,quadra:address.quadra,street:address.street,house:address.house}),cache:'no-store'});const data=await res.json();if(!res.ok||!data?.quote_id||!Number.isFinite(data.fee))throw Error(data?.error||'Não foi possível calcular o frete');return data;}
 
-export async function paymentAction(body){const res=await fetch(BASE+'/functions/v1/quick-function',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});const data=await res.json();if(!res.ok)throw Error(data?.error||'Pagamento indisponível');return data;}
+const pendingKey='icelove.pending.order.v2',accessKey='icelove.order.access.v1';
+export function newOrderAccess(){return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+export async function orderSignature(body,uid){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([body,uid||null])));return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')}
+export function pendingOrder(){try{const p=JSON.parse(sessionStorage.getItem(pendingKey)||'null');return p?.id&&p?.signature&&p?.access?p:null}catch{return null}}
+export function rememberPending(p){try{if(p)sessionStorage.setItem(pendingKey,JSON.stringify(p));else sessionStorage.removeItem(pendingKey)}catch{}}
+export function rememberOrderAccess(id,access){try{const old=JSON.parse(sessionStorage.getItem(accessKey)||'{}');const rows=Object.entries({...old,[id]:access}).slice(-32);sessionStorage.setItem(accessKey,JSON.stringify(Object.fromEntries(rows)))}catch{}}
+function orderAccess(id){try{return JSON.parse(sessionStorage.getItem(accessKey)||'{}')[id]||null}catch{return null}}
+export async function paymentAction(body,token){const headers={apikey:KEY,'Content-Type':'application/json'};if(token)headers.Authorization='Bearer '+token;const res=await fetch(BASE+'/functions/v1/quick-function',{method:'POST',headers,body:JSON.stringify({...body,access_token:orderAccess(body.order_id)}),cache:'no-store'});const data=await res.json();if(!res.ok)throw Error(data?.error||'Pagamento indisponível');return data;}
 
 export async function shippingSettings(){const rows=await request(rest+'ice_shipping_settings?id=eq.1&select=id,enabled,free_above,rules,version');if(!rows?.[0])throw Error('Configurações de entrega indisponíveis');return rows[0]}
 export const saveShippingSettings=(version,patch,token)=>updateState('ice_shipping_settings',version,patch,token);
@@ -55,3 +62,15 @@ export async function saveAdminCoupon(token,body,version){if(version===null){con
 
 // Profile preferences are not authorization attributes. RLS continues to use the authenticated user ID.
 export async function saveCustomerMetadata(token,patch){const r=await request('/auth/v1/user',{token,method:'PUT',body:{data:patch}});if(!r?.id)throw Error('Não foi possível salvar sua preferência');return r}
+
+export const stockAvailability=()=>request(rest+'rpc/ice_stock_availability',{method:'POST',body:{}});
+export const stockAdmin=token=>request(rest+'rpc/ice_stock_admin',{token,method:'POST',body:{}});
+export const stockSet=(token,body)=>request(rest+'rpc/ice_stock_set',{token,method:'POST',body});
+export const expireOrder=(token,id)=>request(rest+'rpc/ice_stock_expire_order',{token,method:'POST',body:{p_id:id}});
+export async function operations(){const d=await request(rest+'ice_operations?id=eq.1&select=id,schedule_enabled,hours,estimate_min,estimate_max,version');if(!d?.[0])throw Error('Configurações de atendimento indisponíveis');return d[0]}
+export const saveOperations=(version,patch,token)=>updateState('ice_operations',version,patch,token);
+export const financeRecords=token=>request(rest+'rpc/ice_finance_get',{token,method:'POST',body:{}});
+export const saveFinance=(token,body)=>request(rest+'rpc/ice_finance_set',{token,method:'POST',body});
+export const couponOffers=()=>request(rest+'rpc/ice_coupon_offers',{method:'POST',body:{}});
+export function productImage(p){if(typeof p?.image_key==='string'&&/^[a-f0-9-]{36}\.(jpg|png|webp)$/.test(p.image_key))return BASE+'/storage/v1/object/public/ice-product-images/'+encodeURIComponent(p.image_key);if(typeof p?.image==='string'&&/^[\w.-]+\.(png|jpe?g|webp)$/i.test(p.image))return '/products/'+encodeURIComponent(p.image);return null}
+export async function uploadProductImage(token,file){const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file?.type];if(!ext||!file||file.size<1||file.size>2097152)throw Error('Selecione JPG, PNG ou WebP de até 2 MB.');const key=crypto.randomUUID()+'.'+ext;const r=await fetch(BASE+'/storage/v1/object/ice-product-images/'+encodeURIComponent(key),{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':file.type,'x-upsert':'false',cacheControl:'3600'},body:file});if(!r.ok)throw Error('Não foi possível enviar a foto. Confira o formato e a permissão.');return key}

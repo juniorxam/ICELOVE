@@ -3,6 +3,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Cache-Control":"no-store"};
 const json=(data:unknown,code=200)=>new Response(JSON.stringify(data),{status:code,headers:cors});
 const uuid=(v:unknown)=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const guestToken=(v:unknown)=>typeof v==="string"&&/^[A-Za-z0-9_-]{43}$/.test(v);
+async function hashToken(token:string){const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("")}
+function equalHash(a:string,b:string){if(a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0}
 const safeId=(v:unknown)=>typeof v==="string"&&v.length>0&&v.length<=200&&/^[a-zA-Z0-9_.:-]+$/.test(v);
 const origin="https://ice-love-gourmet.vercel.app";
 const base="https://api.checkout.infinitepay.io";
@@ -17,8 +20,27 @@ Deno.serve(async req=>{
   const raw=await req.text();if(raw.length>20000)return json({error:"Requisição inválida"},400);
   const body=JSON.parse(raw),mode=body.action??"webhook",orderId=body.order_id??body.order_nsu;
   if(!uuid(orderId)||!["create","status","webhook"].includes(mode))return json({error:"Pedido inválido"},400);
-  const {data:order,error:orderErr}=await db.from("ice_orders").select("id,total,status,created_at").eq("id",orderId).maybeSingle();
+  const {data:order,error:orderErr}=await db.from("ice_orders").select("id,total,status,created_at,customer_id").eq("id",orderId).maybeSingle();
   if(orderErr||!order)return json({error:"Pedido não encontrado"},404);
+  if(mode!=="webhook"){
+   if(order.customer_id){
+    const bearer=req.headers.get("Authorization")?.match(/^Bearer (.+)$/i)?.[1];
+    if(!bearer)return json({error:"Entre na sua conta para consultar este pagamento."},401);
+    const {data:identity,error:authError}=await db.auth.getUser(bearer);
+    if(authError||identity.user?.id!==order.customer_id)return json({error:"Pedido não encontrado."},404);
+   }else{
+    const {data:access,error:accessError}=await db.from("ice_order_access").select("access_hash,legacy").eq("order_id",orderId).maybeSingle();
+    if(accessError||!access)return json({error:"Pedido não encontrado."},404);
+    if(!access.legacy){
+     if(!guestToken(body.access_token))return json({error:"Abra este pedido no aparelho utilizado na compra."},401);
+     const actual=String(access.access_hash||"").replace(/^\\x/i,"").toLowerCase();
+     if(!equalHash(actual,await hashToken(body.access_token)))return json({error:"Pedido não encontrado."},404);
+    }
+   }
+  }
+  const {data:allowed,error:limitError}=await db.rpc("ice_payment_allow",{p_order:orderId,p_bucket:mode});
+  if(limitError)return json({error:"Consulta indisponível. Tente novamente."},503);
+  if(allowed!==true)return json({error:"Muitas consultas. Aguarde um minuto."},429);
   const expected=Math.round(Number(order.total)*100);if(!Number.isSafeInteger(expected)||expected<100)return json({error:"Valor inválido"},400);
   let {data:pay,error:payErr}=await db.from("ice_payments").select("*").eq("order_id",orderId).maybeSingle();
   if(payErr)return json({error:"Não foi possível consultar o pagamento"},503);
@@ -26,7 +48,7 @@ Deno.serve(async req=>{
    if(order.status==="Cancelado")return json({error:"Pedido cancelado"},409);
    if(pay?.state==="paid")return json({state:"paid"});
    if(pay?.state==="pending"&&pay.checkout_url&&Date.parse(pay.expires_at)>Date.now())return json({state:"pending",url:verifiedLink(pay.checkout_url)});
-   if(pay)return json({error:"Já há uma tentativa de pagamento para este pedido. Fale com a loja antes de gerar outro."},409);
+   if(pay)return json({error:"Já existe uma tentativa de pagamento. Se o link venceu ou a situação estiver incerta, fale com a loja antes de tentar pagar novamente."},409);
    if(Date.now()-Date.parse(order.created_at)>3600000)return json({error:"Pedido antigo. Fale com a loja."},409);
    const expiry=new Date(Date.now()+30*60000).toISOString();
    const {error:insertErr}=await db.from("ice_payments").insert({order_id:orderId,amount_cents:expected,state:"creating",expires_at:expiry});
