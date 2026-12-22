@@ -32,7 +32,7 @@ Deno.serve(async req=>{
    const {error:insertErr}=await db.from("ice_payments").insert({order_id:orderId,amount_cents:expected,state:"creating",expires_at:expiry});
    if(insertErr)return json({error:"Pagamento em preparação ou já existente. Consulte novamente."},409);
    try{
-    const res=await provider("/links",{handle,order_nsu:orderId,items:[{quantity:1,price:expected,description:"Ice Love Gourmet - pedido "+orderId.slice(-8)}],redirect_url:origin+"/?payment=return",webhook_url:dbUrl+"/functions/v1/ice-payment",options:{single_payment:true,valid_until:expiry,payment_methods_enabled:["pix","credit_card"],require_delivery_address:false}});
+    const res=await provider("/links",{handle,order_nsu:orderId,items:[{quantity:1,price:expected,description:"Ice Love Gourmet - pedido "+orderId.slice(-8)}],redirect_url:origin+"/?payment=return",webhook_url:dbUrl+"/functions/v1/quick-function",options:{single_payment:true,valid_until:expiry,payment_methods_enabled:["pix","credit_card"],require_delivery_address:false}});
     if(!res.ok)throw Error("Resposta do provedor não aprovada");
     const data=await res.json(),url=verifiedLink(data.url);
     const {error:saveErr}=await db.from("ice_payments").update({state:"pending",checkout_url:url}).eq("order_id",orderId).eq("state","creating");
