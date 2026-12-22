@@ -9,7 +9,7 @@ const base="https://api.checkout.infinitepay.io";
 function verifiedLink(value:unknown){if(typeof value!=="string")throw Error("Link não recebido");const u=new URL(value);if(u.protocol!=="https:"||!["checkout.infinitepay.com.br","checkout.infinitepay.io","buy.infinitepay.io","buy.infinitepay.com.br"].includes(u.hostname)||u.username||u.password)throw Error("Link inválido");return u.href}
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});if(req.method!=="POST")return json({error:"Método não permitido"},405);
- const key=Deno.env.get("INFINITEPAY_API_KEY")?.trim(),handle=Deno.env.get("INFINITEPAY_HANDLE")?.trim().replace(/^\$/,""),dbUrl=Deno.env.get("SUPABASE_URL"),dbKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+ const key=(Deno.env.get("INFINITEPAY_API_KEY")||Deno.env.get("ICELOVE"))?.trim(),handle=Deno.env.get("INFINITEPAY_HANDLE")?.trim().replace(/^\$/,""),dbUrl=Deno.env.get("SUPABASE_URL"),dbKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!key||!handle||!dbUrl||!dbKey)return json({error:"Pagamento online ainda não disponível. Fale com a loja."},503);
  const db=createClient(dbUrl,dbKey,{auth:{persistSession:false}});
  async function provider(path:string,body:unknown){const res=await fetch(base+path,{method:"POST",headers:{"X-Api-Key":key!,"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});return res}
