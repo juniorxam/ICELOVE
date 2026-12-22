@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/gestao",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/minha-conta",
+      "destination": "/index.html"
+    }
+  ]
+}
