@@ -1,0 +1,32 @@
+const BASE='https://stqdqyvmolzcprcmzefy.supabase.co';
+const KEY="sb_publishable_3jwr1cDm1X5TKWOH1kNs0Q_ZLa6W6N_";
+export async function request(path,{token,method='GET',body,prefer}={}){
+ const headers={apikey:KEY,'Content-Type':'application/json'};
+ if(token)headers.Authorization='Bearer '+token;
+ if(prefer)headers.Prefer=prefer;
+ const res=await fetch(BASE+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
+ let data;try{data=await res.json()}catch{data=null}
+ if(!res.ok){const error=new Error(data?.message||data?.msg||'Não foi possível conectar ao banco');error.status=res.status;throw error}
+ return data;
+}
+const rest='/rest/v1/';
+export const catalog=async()=>{const rows=await request(rest+'ice_store?id=eq.1&select=id,products,is_open,version');if(!rows?.[0])throw new Error('Cardápio indisponível');return rows[0]};
+export const login=async(email,password)=>{
+ const session=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
+ const token=session.access_token;
+ if(!token||await request(rest+'rpc/ice_is_staff',{token,method:'POST',body:{}})!==true)throw new Error('Acesso não autorizado para a loja.');
+ return token;
+};
+export const logout=token=>request('/auth/v1/logout',{token,method:'POST'});
+export const privateState=async(token)=>{const r=await request(rest+'ice_management?id=eq.1&select=id,costs,fiados,version',{token});if(!r?.[0])throw new Error('Acesso à gestão não autorizado');return r[0]};
+export const orders=async(token)=>{const list=await request(rest+'ice_orders?select=id,created_at,items,lines,customer,note,fulfillment,payment,subtotal,total,status&order=created_at.desc&limit=1000',{token});return list.map(o=>({...o,subtotal:Number(o.subtotal),total:Number(o.total),createdAt:o.created_at,time:new Date(o.created_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}))};
+export const place=body=>request(rest+'rpc/ice_place_order',{method:'POST',body});
+export async function updateState(table,version,patch,token){
+ const rows=await request(rest+table+'?id=eq.1&version=eq.'+version,{token,method:'PATCH',body:{...patch,version:version+1},prefer:'return=representation'});
+ if(!rows?.[0])throw new Error('Os dados mudaram em outro aparelho. Atualize a página e tente novamente.');
+ return rows[0];
+}
+export async function status(id,old,next,token){
+ const rows=await request(rest+'ice_orders?id=eq.'+encodeURIComponent(id)+'&status=eq.'+encodeURIComponent(old),{token,method:'PATCH',body:{status:next},prefer:'return=representation'});
+ if(!rows?.[0])throw new Error('Pedido já alterado. Atualize a lista.');
+}
