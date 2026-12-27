@@ -7,7 +7,7 @@
   "display": "standalone",
   "background_color": "#fff9f5",
   "theme_color": "#df0b5a",
-  "description": "Geladinhos artesanais em Palmas, Tocantins.",
+  "description": "Cardápio de geladinhos artesanais Ice Love Gourmet em Palmas–TO. Pedidos online, entrega e retirada.",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -33,5 +33,11 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
+  ],
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "categories": [
+    "food",
+    "shopping"
   ]
 }
