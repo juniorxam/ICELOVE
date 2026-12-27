@@ -33,7 +33,7 @@ export async function readCloudSnapshot(db,token){
   if(page===499)throw Error('Volume alto demais para uma exportação única. Solicite relatório por período.');
   for(const o of list){if(!o.id||seen.has(o.id))throw Error('Os pedidos mudaram durante a consulta. Atualize e tente novamente.');seen.add(o.id);orders.push(safeOrder(o))}
  }
- const products=array(catalog.products).map(p=>({...pick(p,['id','name','desc','ingredients','allergens','price','category','emoji','image','image_key','color','tag','available','combo','combo_qty','combo_count','combo_size','combo_quantity','kind','type']),cost:management.costs?.[String(p.id)]??p.cost??null}));
+ const products=array(catalog.products).map(p=>({...pick(p,['id','name','desc','ingredients','allergens','order_until','preorder','price','category','emoji','image','image_key','color','tag','available','combo','combo_qty','combo_count','combo_size','combo_quantity','kind','type']),cost:management.costs?.[String(p.id)]??p.cost??null}));
  const fiados=array(management.fiados).map(f=>({...pick(f,['id','name','phone','description','amount','cost','paid','status','createdAt','dueDate','note']),receipts:array(f.receipts).map(r=>pick(r,['id','amount','receivedAt']))}));
  const financeRows=Object.fromEntries(orders.map(o=>[o.id,pick(finance?.[o.id],['cost_override','cost_snapshot','provider_fee','delivery_cost'])]));
  if(await db.request('/rest/v1/rpc/ice_is_staff',{token,method:'POST',body:{}})!==true)throw Error('Acesso revogado. Entre novamente.');

@@ -29,3 +29,4 @@
 .il-extra summary:focus-visible,.il-extra a:focus-visible,.il-share:focus-visible,.il-promo button:focus-visible,.il-suggestions button:focus-visible{outline:3px solid #007787;outline-offset:2px}
 .il-promo button:disabled,.il-suggestions button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:420px){.il-progress{grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.il-extra{font-size:.75rem}.il-share{padding:.3rem .45rem;min-height:38px;font-size:.72rem}}
+.product-art .dessert-photo{object-fit:contain;background:#fff3e3}
