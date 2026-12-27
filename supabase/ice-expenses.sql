@@ -8,7 +8,7 @@ create table if not exists public.ice_expenses (
   expense_date date not null,
   category text not null check(category in ('Ingredientes e embalagens','Energia e água','Equipamentos e manutenção','Marketing','Aluguel','Transporte administrativo','Outras despesas')),
   description text not null check(length(btrim(description)) between 1 and 250),
-  amount numeric(12,2) not null check(amount > 0),
+  amount numeric(12,2) not null check(amount > 0 and amount::text <> 'NaN'),
   created_at timestamptz not null default now(),
   created_by uuid not null default auth.uid(),
   updated_at timestamptz not null default now(),
