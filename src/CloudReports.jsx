@@ -1,8 +1,9 @@
 import React,{useEffect,useRef,useState} from 'react';
 import * as db from './ice-db.js';
 import {deriveFinance} from './finance.js';
-import {readCloudSnapshot,csv,reportRows} from './cloudReports.js';
+import {readCloudSnapshot,csv,reportRows,expenseCash} from './cloudReports.js';
 import './cloud-reports.css';
+import ExpenseManager from './ExpenseManager.jsx';
 
 const money=v=>v===null?'Não apurado':v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const files=[['orders','Pedidos (Excel)'],['fiados','Fiados (Excel)'],['products','Cardápio e custos (Excel)']];
@@ -24,6 +25,7 @@ export default function CloudReports({token}){
  }
  const s=snapshot;
  const f=s?deriveFinance(s.orders,s.fiados,s.products,null,s.finance):null;
+ const cash=f?expenseCash(s.expenses,f):null;
  async function exportFile(kind){
   if(!s||!token||lock.current)return;
   const id=lifecycle.current;lock.current=true;setBusy(true);setError('');
@@ -51,13 +53,17 @@ export default function CloudReports({token}){
      ['Fiados a receber',f.debt,'Saldo em aberto, todos os períodos'],
      ['Taxas de pagamento registradas',f.fees,f.feeMissing+' pedido(s) pago(s) sem taxa informada'],
      ['Entregas registradas',f.deliveryCosts,f.deliveryMissing+' pedido(s) pago(s) sem custo de entrega'],
-     ['Margem online após custos diretos',f.netOnline,'Não inclui despesas fixas, impostos ou estornos pendentes']
+     ['Margem online após custos diretos',f.netOnline,'Não inclui despesas fixas, impostos ou estornos pendentes'],
+     ['Despesas pagas registradas',cash.expenseTotal,'Sem duplicar taxas e entregas já registradas por pedido'],
+     ['Saldo calculado dos lançamentos',cash.calculatedCash,cash.complete?'Recebimentos menos taxas, entregas e despesas pagas registradas; não é saldo bancário':'Incompleto: faltam lançamentos, custos, datas ou conciliação de cancelamentos']
     ].map(([label,value,caption])=><div key={label} className="ice-cloud-card"><span>{label}</span><strong>{money(value)}</strong><small>{caption}</small></div>)}
    </div>
    {(f.cancelledPaid>0||f.undatedOnline+f.undatedFiado>0)&&<p className="ice-cloud-info">A conferir: cancelados pagos {money(f.cancelledPaid)}; recebimentos sem data {money(f.undatedOnline+f.undatedFiado)}. Esses valores não são considerados caixa confirmado.</p>}
-   <p>Não confunda margem após custos diretos com lucro líquido. Despesas gerais e estornos precisam de conciliação separada.</p>
-   <div className="ice-cloud-actions">{files.map(([kind,label])=><button key={kind} type="button" className="ac-outline" disabled={busy} onClick={()=>exportFile(kind)}>{label}</button>)}</div>
-   <aside className="ice-cloud-backup"><h3>Cópia de dados operacionais (JSON)</h3><p>Inclui pedidos, cardápio, custos, fiados, registros financeiros e configurações acessíveis à gestão. Não é um backup integral do Supabase nem inclui credenciais, contas de autenticação ou arquivos de imagem; a restauração requer suporte técnico. A consulta não é uma transação única.</p><label><input type="checkbox" checked={confirm} disabled={busy} onChange={e=>setConfirm(e.target.checked)}/> Vou guardar o arquivo em local protegido, pois contém informações de clientes.</label><button className="primary small" type="button" disabled={busy||!confirm} onClick={()=>exportFile('json')}>Baixar cópia dos dados (JSON)</button><small>O arquivo em si não é criptografado. Não compartilhe por link público.</small></aside>
+   <p>Não confunda margem após custos diretos com lucro líquido. O saldo calculado não comprova o saldo bancário nem inclui estornos, impostos ou despesas ainda não lançados.</p>
+   <div className="ice-cloud-actions">{files.map(([kind,label])=><button key={kind} type="button" className="ac-outline" disabled={busy} onClick={()=>exportFile(kind)}>{label}</button>)}{s.production?.available&&<><button type="button" className="ac-outline" disabled={busy} onClick={()=>exportFile('ingredients')}>Ingredientes (Excel)</button><button type="button" className="ac-outline" disabled={busy} onClick={()=>exportFile('batches')}>Lotes (Excel)</button></>}{s.expenses?.available&&<button type="button" className="ac-outline" disabled={busy} onClick={()=>exportFile('expenses')}>Despesas (Excel)</button>}</div>
+   {!s.production?.available&&<p>Dados de produção indisponíveis nesta consulta; não incluídos na cópia.</p>}
+   <ExpenseManager token={token} expenses={s.expenses} busy={busy} onChanged={refresh}/>
+   <aside className="ice-cloud-backup"><h3>Cópia de dados operacionais (JSON)</h3><p>Inclui pedidos, cardápio, custos, fiados, registros financeiros, produção, ingredientes, despesas/auditoria (quando disponíveis) e configurações acessíveis à gestão. Não é um backup integral do Supabase nem inclui credenciais, contas de autenticação ou arquivos de imagem; a restauração requer suporte técnico. A consulta não é uma transação única.</p><label><input type="checkbox" checked={confirm} disabled={busy} onChange={e=>setConfirm(e.target.checked)}/> Vou guardar o arquivo em local protegido, pois contém informações de clientes.</label><button className="primary small" type="button" disabled={busy||!confirm} onClick={()=>exportFile('json')}>Baixar cópia dos dados (JSON)</button><small>O arquivo em si não é criptografado. Não compartilhe por link público.</small></aside>
   </>}
  </section>;
 }
