@@ -1,0 +1,32 @@
+/* Scoped storefront/customer enhancements. */
+.il-extra{display:grid;gap:.3rem;margin:.5rem 0;font-size:.78rem;color:#55434b}
+.il-extra details{line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.il-extra details summary{cursor:pointer;color:#8d1747;font-weight:700}
+.il-extra details p{font-size:inherit;margin:.35rem 0;color:#55434b}
+.il-extra a{color:#8d1747;font-weight:700;text-decoration:underline}
+.il-share,.il-promo button,.il-suggestions button{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-height:38px;border:1px solid #e9b4ca;border-radius:.65rem;padding:.4rem .7rem;background:#fff;color:#851a45;font-weight:700;cursor:pointer}
+.il-share{justify-self:start;font-size:.76rem}
+.il-promo{margin:1.2rem 0;padding:1rem;background:#fff2f6;border:1px solid #f3cad9;border-radius:1rem;font-size:.9rem}
+.il-promo h3,.il-suggestions h3{display:flex;align-items:center;gap:.45rem;margin:0 0 .8rem;color:#851a45;font-size:1rem}
+.il-promo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:.65rem}
+.il-promo-grid article{display:grid;gap:.3rem;background:white;border:1px solid #f2cbd9;border-radius:.8rem;padding:.8rem;overflow-wrap:anywhere}
+.il-promo-grid small,.il-suggestions small{color:#66515b}
+.il-promo-grid button{align-self:end;margin-top:.3rem}
+.il-suggestions{margin:.9rem 0;padding:.85rem;background:#fff7fa;border:1px solid #f2cbd9;border-radius:.8rem}
+.il-suggestions>div{display:flex;align-items:center;justify-content:space-between;gap:.65rem;padding:.5rem 0;border-top:1px solid #efdce3;font-size:.85rem}
+.il-suggestions>div>span{display:grid;gap:.25rem;min-width:0}
+.il-suggestions button{flex:none;font-size:.75rem}
+.il-progress{list-style:none;padding:0;margin:.8rem 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem}
+.il-progress li{position:relative;display:grid;align-content:start;justify-items:center;text-align:center;gap:.25rem;color:#68515c;font-size:.72rem;overflow-wrap:anywhere}
+.il-step-icon{display:grid;place-items:center;border:1px solid #ded0d6;border-radius:50%;width:32px;height:32px;background:#fff;color:#68515c}
+.il-progress li.done .il-step-icon{background:#e6f4ec;color:#17683b;border-color:#b3d8c2}
+.il-progress li.current .il-step-icon{background:#921e50;color:#fff;border-color:#921e50}
+.il-progress li.current{font-weight:800;color:#851a45}
+.il-progress li small{font-size:.68rem;color:inherit;line-height:1.15}
+.il-tracking-note{display:flex;align-items:center;gap:.45rem;border-radius:.6rem;padding:.65rem;background:#fff5e4;color:#6b4715;font-size:.83rem}
+.il-tracking-note svg{flex:none}
+.il-tracking-cancelled{background:#fbe7eb;color:#8b2439}
+.il-extra summary:focus-visible,.il-extra a:focus-visible,.il-share:focus-visible,.il-promo button:focus-visible,.il-suggestions button:focus-visible{outline:3px solid #007787;outline-offset:2px}
+.il-promo button:disabled,.il-suggestions button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:420px){.il-progress{grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.il-extra{font-size:.75rem}.il-share{padding:.3rem .45rem;min-height:38px;font-size:.72rem}}
+.product-art .dessert-photo{object-fit:contain;background:#fff3e3}

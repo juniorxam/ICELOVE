@@ -4,7 +4,7 @@ const title='Ice Love Gourmet | Painel de Gestão';
 const desc='Área exclusiva da Ice Love: pedidos, estoque, produtos e financeiro. Acesso autorizado.';
 const url='https://ice-love-gourmet.vercel.app/gestao';
 const image='https://ice-love-gourmet.vercel.app/gestao-preview.png';
-let html=base;
+let html=base.replace(/<script[^>]*id="store-structured-data"[^>]*>[\s\S]*?<\/script>/,'').replace(/<link[^>]*rel="preload"[^>]*href="\/ice-love-produtos\.jpg"[^>]*>/,'').replace(/<noscript>[\s\S]*?<\/noscript>/,'<noscript><main><h1>Painel de gestão Ice Love</h1><p>Ative o JavaScript para acessar a área autorizada.</p></main></noscript>');
 function change(regex,text){if(!regex.test(html))throw new Error('Management preview: missing '+regex);html=html.replace(regex,text)}
 change(/<title>[^<]*<\/title>/,`<title>${title}</title>`);
 change(/<meta name="description" content="[^"]*"\s*\/?\s*>/,`<meta name="description" content="${desc}"/>`);

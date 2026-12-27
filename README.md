@@ -1,31 +1,36 @@
 # Ice Love Gourmet — Delícias da Marielly
 
-Aplicação web mobile-first para delivery e retirada de geladinhos artesanais em Palmas-TO, construída com React, Vite e Lucide. A imagem de produtos enviada pela cliente está em `public/ice-love-produtos.jpg`.
+Loja web mobile-first para pedidos de geladinhos artesanais em Palmas–TO, com React, Vite, Supabase e InfinitePay.
 
-## Executar localmente
+- Loja: https://ice-love-gourmet.vercel.app/
+- Gestão autorizada: https://ice-love-gourmet.vercel.app/gestao
+- Retirada: 1206 Sul, Alameda 28, Lote 10, Palmas–TO.
+- Atendimento: WhatsApp (63) 99285-0171.
+
+## Desenvolvimento
 
 ```bash
-npm install
+npm ci
 npm run dev
+npm run build
+npm run preview
 ```
 
-Para gerar a versão de produção: `npm run build`.
+O build cria uma página própria para a gestão, com metadados de compartilhamento e noindex. A publicação deve seguir o fluxo GitHub/Vercel. O repositório não deve conter segredos de pagamento, chaves privilegiadas ou dados pessoais de clientes.
 
-## Funcionalidades
+## Uso e dados
 
-- Cardápio com oito produtos de exemplo, busca e filtros por categoria.
-- Identidade visual rosa, creme e azul-turquesa; sabores a R$ 10 e combo com quatro unidades a R$ 40.
-- Contato via WhatsApp `(63) 99285-0171`.
-- Checkout para entrega ou retirada gratuita em `1206 Sul, Alameda 28, Lote 10`.
-- Sacola com quantidades, subtotal, taxa base e observações.
-- Checkout com endereço adaptado a Palmas, dados do cliente e escolha entre Pix e cartão.
-- Confirmação e acompanhamento do pedido.
-- Painel de gestão com resumo de vendas, gráfico semanal, sabores mais vendidos, clientes frequentes, custo unitário e lucro bruto estimado.
-- Caderneta de fiados com pagamentos parciais, vencimentos e saldo em aberto.
-- Relatório do painel pronto para impressão ou “Salvar como PDF” pelo navegador.
-- Gestão local de pedidos, produtos, preços e disponibilidade.
-- Manifesto e service worker para instalação como PWA.
+- Cardápio pesquisável, categorias, combos, sacola, retirada e entrega com taxas configuráveis.
+- Cadastro e login de clientes, cupons, favoritos, endereços e histórico.
+- Gestão: produtos, estoque, custos, pedidos, fiados e relatórios.
+- Dados operacionais persistidos em Supabase; o armazenamento local serve somente aos estados auxiliares e dados antigos. O backup legado do navegador não substitui backup do banco.
+- InfinitePay integra os pagamentos; a confirmação depende do servidor, não de parâmetros da URL.
+- A autorização para gestão é verificada pelo backend. Não reutilize dados de outros projetos Supabase.
 
-## Persistência e integrações
+## SEO, PWA e manutenção
 
-Pedidos, produtos, abertura da loja e fiados ficam no armazenamento local do navegador e não são compartilhados entre dispositivos. Pix, cartão, consulta de CEP e atualização em tempo real ainda precisam de integração com serviços externos. Para uso compartilhado, conecte um banco de dados e autenticação de administradora.
+O sitemap contém apenas a loja pública. A página de gestão e a conta não devem ser indexadas. Os dados estruturados descrevem apenas o estabelecimento; não publicam promessas de horário, avaliação ou estoque.
+
+Para instalar, use a opção de instalação do navegador compatível; no iPhone/iPad, abra no Safari, toque em Compartilhar e depois Adicionar à Tela de Início. O app necessita de conexão para pedidos: nunca entrega uma cópia antiga do checkout offline. O service worker libera cache apenas de arquivos de build identificados por hash, não de dados ou documentos.
+
+Após publicar, conferir a loja e a gestão, a atualização de cardápio, sessão e o funcionamento offline. Não realizar pagamento real como parte de testes.
